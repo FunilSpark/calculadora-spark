@@ -68,7 +68,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:3
 .chart{overflow-x:auto}
 svg text{fill:var(--muted);font:11px var(--font-body)}
 .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;max-height:420px;overflow-y:auto}
-table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;min-width:560px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;min-width:700px}
 th,td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 th{position:sticky;top:0;background:var(--accent-soft);color:var(--ink);font-weight:600;font-size:12.5px}
@@ -128,7 +128,7 @@ body{margin:0;padding-top:0!important;padding-left:0!important;padding-right:0!i
         <div class="metrics">
           <div class="metric main"><div class="l" id="l-regime">Por mês após estabilizar</div><div class="num" id="o-regime">R$ 0</div></div>
           <div class="metric"><div class="l">Por tratamento completo</div><div class="num" id="o-trat">R$ 0</div></div>
-          <div class="metric"><div class="l">No primeiro mês</div><div class="num" id="o-first">R$ 0</div></div>
+          <div class="metric"><div class="l">No primeiro mês (só planejamentos)</div><div class="num" id="o-first">R$ 0</div></div>
           <div class="metric"><div class="l">Acumulada nos primeiros 12 meses</div><div class="num" id="o-12">R$ 0</div></div>
           <div class="metric"><div class="l">Acumulada em 24 meses</div><div class="num" id="o-24">R$ 0</div></div>
         </div>
@@ -147,13 +147,13 @@ body{margin:0;padding-top:0!important;padding-left:0!important;padding-right:0!i
   <section class="card" aria-labelledby="t-tb">
     <h2 id="t-tb">Projeção dos primeiros 24 meses</h2>
     <div class="tablewrap"><table>
-      <thead><tr><th>Mês</th><th>Novos casos</th><th>Pacientes ativos</th><th>Planejamentos</th><th>Mensalidades</th><th>Receita bruta</th></tr></thead>
+      <thead><tr><th>Mês</th><th>Novos casos</th><th>Pacientes em tratamento</th><th>Pagando mensalidade</th><th>Planejamentos</th><th>Mensalidades</th><th>Receita bruta</th></tr></thead>
       <tbody id="tbody"></tbody>
     </table></div>
   </section>
 
   <ul class="notes">
-    <li>A projeção começa sem pacientes em tratamento. O planejamento e a primeira mensalidade entram no mês da aprovação.</li>
+    <li>A projeção começa sem pacientes em tratamento. O planejamento entra no mês da aprovação e a primeira mensalidade é cobrada um mês depois.</li>
     <li>As mensalidades seguem pela duração informada. A receita bruta considera pagamento integral, antes de custos e impostos.</li>
     <li>Simulação para planejamento pessoal. Não representa garantia de resultado.</li>
   </ul>
@@ -181,8 +181,9 @@ body{margin:0;padding-top:0!important;padding-left:0!important;padding-right:0!i
     var rows=[];
     for(var m=1;m<=MONTHS;m++){
       var ativos=d.casos*Math.min(m,d.dur);
-      var pl=d.casos*d.plano, me=ativos*d.mens;
-      rows.push({m:m,novos:d.casos,ativos:ativos,pl:pl,me:me,tot:pl+me});
+      var pagando=d.casos*Math.min(m-1,d.dur);
+      var pl=d.casos*d.plano, me=pagando*d.mens;
+      rows.push({m:m,novos:d.casos,ativos:ativos,pagando:pagando,pl:pl,me:me,tot:pl+me});
     }
     return rows;
   }
@@ -222,15 +223,15 @@ body{margin:0;padding-top:0!important;padding-left:0!important;padding-right:0!i
       $('tbody').innerHTML=''; $('chart').innerHTML=''; return;
     }
     var rows=project(d), trat=d.plano+d.mens*d.dur;
-    $('l-regime').textContent='Por mês a partir do mês '+d.dur;
+    $('l-regime').textContent='Por mês a partir do mês '+(d.dur+1);
     $('o-regime').textContent=money(d.casos*trat);
     $('o-trat').textContent=money(trat);
     $('o-first').textContent=money(rows[0].tot);
     $('o-12').textContent=money(sum(rows,12,'tot'));
     $('o-24').textContent=money(sum(rows,24,'tot'));
     $('tbody').innerHTML=rows.map(function(r){
-      return '<tr'+(r.m>=d.dur?' class="steady"':'')+'><td>'+r.m+'</td><td>'+r.novos+'</td><td>'+r.ativos+'</td><td>'+money(r.pl)+'</td><td>'+money(r.me)+'</td><td><strong>'+money(r.tot)+'</strong></td></tr>';
-    }).join('')+'<tr class="tot"><td>Total 24 meses</td><td>'+sum(rows,24,'novos')+'</td><td></td><td>'+money(sum(rows,24,'pl'))+'</td><td>'+money(sum(rows,24,'me'))+'</td><td>'+money(sum(rows,24,'tot'))+'</td></tr>';
+      return '<tr'+(r.m>=d.dur+1?' class="steady"':'')+'><td>'+r.m+'</td><td>'+r.novos+'</td><td>'+r.ativos+'</td><td>'+r.pagando+'</td><td>'+money(r.pl)+'</td><td>'+money(r.me)+'</td><td><strong>'+money(r.tot)+'</strong></td></tr>';
+    }).join('')+'<tr class="tot"><td>Total 24 meses</td><td>'+sum(rows,24,'novos')+'</td><td></td><td></td><td>'+money(sum(rows,24,'pl'))+'</td><td>'+money(sum(rows,24,'me'))+'</td><td>'+money(sum(rows,24,'tot'))+'</td></tr>';
     drawChart(rows);
   }
 
